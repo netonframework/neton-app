@@ -86,3 +86,20 @@ cd neton-app
 依赖只有一行 `com.netonstream:neton`，它带齐最小服务所需的四个模块并对齐其余模块的版本，
 追加 `neton-database` 之类不用写版本。路由来自 `@Controller`，KSP 汇聚成 `GeneratedInitializer`，
 `Main.kt` 里 `modules(GeneratedInitializer)` 传入即可。文档：<https://netonframework.github.io/zh-hans/guide/>
+
+### OpenAPI 发布候选
+
+使用支持契约元数据的 Neton 1.2.0 源码候选时，可选构建同一 release 程序的 OpenAPI：
+
+```sh
+./gradlew -Pneton.frameworkSource=../neton -PnetonVersion=1.2.0 \
+  -Pnetonstream.local=false -Pneton.openApi=true \
+  -Pneton.openapiEnvironment=production stageOpenApiRelease
+```
+
+本地 staging 仓库模式使用 `neton.repository` 和匹配源码版本的
+`neton.contractTools`，不同时指定 `neton.frameworkSource`。
+中间输出位于 `build/openapi`，只有外部验证与生成客户端验证通过后才生成本地发行 ZIP。
+ZIP 包含最终可执行文件、链接清单、契约 bundle 和独立摘要。
+这不会发布应用或打开运行时文档路由。首页是直接写出的 HTML，因此显式排除；
+`/api/hello` 来自实际生成的 Controller。
