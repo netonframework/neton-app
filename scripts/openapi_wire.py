@@ -7,12 +7,18 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import socket
 import subprocess
 import time
 
 
 def run(*command, cwd, **kwargs):
+    if os.name == "nt" and command[0] == "npm":
+        npm = shutil.which("npm.cmd")
+        if not npm:
+            raise RuntimeError("Node.js npm.cmd is missing")
+        command = (os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", npm, *command[1:])
     subprocess.run(command, cwd=cwd, check=True, timeout=120, **kwargs)
 
 
@@ -72,8 +78,10 @@ def main():
     run("npm", "exec", "--yes", "--package=typescript@5.9.3", "--", "tsc", "--strict",
         "--noEmitOnError", "--target", "es2022", "--module", "es2022", "client.ts", cwd=root)
     with (root / "server.log").open("w") as log:
+        windows = os.name == "nt"
         process = subprocess.Popen([str(binary), environment], cwd=root, env=os.environ.copy(),
-                                   stdout=log, stderr=subprocess.STDOUT)
+                                   stdout=log, stderr=subprocess.STDOUT,
+                                   creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0)
         try:
             deadline = time.monotonic() + 20
             while True:
@@ -96,13 +104,15 @@ def main():
             """, cwd=root)
         finally:
             if process.poll() is None:
-                process.terminate()
+                process.send_signal(signal.CTRL_BREAK_EVENT if windows else signal.SIGTERM)
                 try:
-                    process.wait(timeout=10)
+                    status = process.wait(timeout=30)
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
                     raise
+                if status != 0:
+                    raise RuntimeError(f"Neton did not shut down cleanly: {status}")
     print("NETON_PRODUCTION_OPENAPI_OK", checksum)
 
 

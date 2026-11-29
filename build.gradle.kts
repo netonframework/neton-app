@@ -115,6 +115,8 @@ if (exportContract) {
     val bundle = layout.buildDirectory.file("openapi/contract.zip")
     val checksum = layout.buildDirectory.file("openapi/contract.sha256")
     val inventory = layout.buildDirectory.file("openapi/link-inventory.json")
+    val python = providers.environmentVariable("NETON_OPENAPI_PYTHON")
+        .orElse(if (hostTarget == "mingwX64") "python" else "python3")
     val profileEnvironment = providers.gradleProperty("neton.openapiEnvironment").orElse("production")
     val export = tasks.register<Exec>("exportOpenApi") {
         dependsOn(link)
@@ -136,7 +138,7 @@ if (exportContract) {
         inputs.files(binder, openapi, inventory)
         outputs.files(bundle, checksum)
         doFirst {
-            commandLine("python3", "-B", binder, bundle.get().asFile,
+            commandLine(python.get(), "-B", binder, bundle.get().asFile,
                 "--document", openapi.get().asFile, "--inventory", inventory.get().asFile,
                 "--checksum-file", checksum.get().asFile)
         }
@@ -145,7 +147,7 @@ if (exportContract) {
         dependsOn(assembleContract)
         doFirst {
             val evidence = Files.createTempDirectory("neton-openapi-wire-").resolve("evidence")
-            commandLine("python3", "-B", file("scripts/openapi_wire.py"),
+            commandLine(python.get(), "-B", file("scripts/openapi_wire.py"),
                 "--framework", framework, "--binary", link.get().outputFile.get(),
                 "--release", inventory.get().asFile.parentFile, "--output", evidence,
                 "--environment", profileEnvironment.get())
