@@ -14,7 +14,7 @@ cd neton-app
 Then open <http://localhost:8080/> — you should see **Welcome to Neton**.
 `http://localhost:8080/api/hello` returns JSON.
 
-`./gradlew run` builds a native binary for the machine you are on (macOS ARM64/x64,
+`./gradlew run` builds a native binary for the machine you are on (macOS ARM64,
 Linux x64/ARM64, Windows x64) and starts it. There is no JVM at runtime.
 
 Requirements: JDK 17+ for Gradle, and Xcode command line tools on macOS. First build downloads
